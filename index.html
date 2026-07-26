@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ストップウォッチ</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: #fff;
+  }
+  .card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    backdrop-filter: blur(10px);
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    opacity: 0.6;
+    margin: 0 0 20px;
+    text-transform: uppercase;
+  }
+  .display {
+    font-size: 64px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: 2px;
+    margin-bottom: 30px;
+  }
+  .ms {
+    font-size: 32px;
+    opacity: 0.5;
+  }
+  .buttons {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  button {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 26px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  button:active { transform: scale(0.95); }
+  #startStop {
+    background: #4caf50;
+    color: #fff;
+  }
+  #startStop.running {
+    background: #f44336;
+  }
+  #reset {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+  }
+  #lap {
+    background: #2196f3;
+    color: #fff;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .laps {
+    margin-top: 24px;
+    max-height: 180px;
+    overflow-y: auto;
+    text-align: left;
+    font-size: 14px;
+  }
+  .laps li {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    opacity: 0.85;
+  }
+  .laps { list-style: none; padding: 0; margin: 0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Stopwatch</h1>
+    <div class="display">
+      <span id="time">00:00:00</span><span class="ms" id="ms">.00</span>
+    </div>
+    <div class="buttons">
+      <button id="startStop">開始</button>
+      <button id="lap" disabled>ラップ</button>
+      <button id="reset">リセット</button>
+    </div>
+    <ul class="laps" id="laps"></ul>
+  </div>
+
+<script>
+  let startTime = 0;
+  let elapsed = 0;
+  let timerId = null;
+  let running = false;
+  let lapCount = 0;
+
+  const timeEl = document.getElementById('time');
+  const msEl = document.getElementById('ms');
+  const startStopBtn = document.getElementById('startStop');
+  const resetBtn = document.getElementById('reset');
+  const lapBtn = document.getElementById('lap');
+  const lapsEl = document.getElementById('laps');
+
+  function format(ms) {
+    const totalMs = Math.floor(ms);
+    const hours = Math.floor(totalMs / 3600000);
+    const minutes = Math.floor((totalMs % 3600000) / 60000);
+    const seconds = Math.floor((totalMs % 60000) / 1000);
+    const centis = Math.floor((totalMs % 1000) / 10);
+    const pad = (n, len = 2) => String(n).padStart(len, '0');
+    return {
+      main: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+      ms: `.${pad(centis)}`
+    };
+  }
+
+  function render() {
+    const now = running ? elapsed + (performance.now() - startTime) : elapsed;
+    const { main, ms } = format(now);
+    timeEl.textContent = main;
+    msEl.textContent = ms;
+  }
+
+  function tick() {
+    render();
+    timerId = requestAnimationFrame(tick);
+  }
+
+  startStopBtn.addEventListener('click', () => {
+    if (!running) {
+      running = true;
+      startTime = performance.now();
+      startStopBtn.textContent = '停止';
+      startStopBtn.classList.add('running');
+      lapBtn.disabled = false;
+      tick();
+    } else {
+      running = false;
+      elapsed += performance.now() - startTime;
+      cancelAnimationFrame(timerId);
+      startStopBtn.textContent = '再開';
+      startStopBtn.classList.remove('running');
+      lapBtn.disabled = true;
+      render();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    running = false;
+    elapsed = 0;
+    lapCount = 0;
+    cancelAnimationFrame(timerId);
+    startStopBtn.textContent = '開始';
+    startStopBtn.classList.remove('running');
+    lapBtn.disabled = true;
+    lapsEl.innerHTML = '';
+    render();
+  });
+
+  lapBtn.addEventListener('click', () => {
+    if (!running) return;
+    lapCount++;
+    const now = elapsed + (performance.now() - startTime);
+    const { main, ms } = format(now);
+    const li = document.createElement('li');
+    li.innerHTML = `<span>ラップ ${lapCount}</span><span>${main}${ms}</span>`;
+    lapsEl.prepend(li);
+  });
+
+  render();
+</script>
+</body>
+</html>
